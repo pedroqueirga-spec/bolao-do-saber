@@ -13,7 +13,7 @@ from app.core.errors import AppError
 log = logging.getLogger(__name__)
 
 # módulos de rotas (cada um expõe `router`)
-ROUTERS = ["app.api.auth", "app.api.public", "app.api.play", "app.api.admin"]
+ROUTERS = ["app.api.auth", "app.api.players", "app.api.public", "app.api.play", "app.api.admin"]
 
 _SAFE = {"GET", "HEAD", "OPTIONS"}
 

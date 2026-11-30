@@ -198,6 +198,10 @@ class RoundMatch(Base):
     round_id: Mapped[int] = mapped_column(ForeignKey("rounds.id", ondelete="CASCADE"), primary_key=True)
     match_id: Mapped[int] = mapped_column(ForeignKey("matches.id", ondelete="CASCADE"), primary_key=True)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # preenchido no fechamento quando o jogo não foi disputado dentro da rodada:
+    # o jogo deixa de contar nos fatos desta rodada (pode passar a contar em outra)
+    excluded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    excluded_reason: Mapped[str | None] = mapped_column(String(200))
 
 
 class Player(TimestampMixin, Base):

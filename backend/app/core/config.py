@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     total_goals_bands: str = "0-15,16-20,21-25,26+"
     live_poll_seconds: int = 120
     history_rounds_no_repeat: int = 3
+    round_outlier_days: float = 4.0  # jogo a mais de N dias da mediana da rodada = remarcado
 
 
 @lru_cache
