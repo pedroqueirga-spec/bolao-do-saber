@@ -1,0 +1,71 @@
+name: bolao-do-saber
+
+x-backend: &backend
+  build: ./backend
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-bolao}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:-bolao}
+    REDIS_URL: redis://redis:6379/0
+    FLASHSCORE_BASE_URL: http://flashscore-scraper:8000
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *backend
+    ports: ["8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+      flashscore-scraper: { condition: service_started }
+
+  worker:
+    <<: *backend
+    command: celery -A app.tasks.celery_app worker -l info -Q default,email -c 4
+
+  scheduler:
+    <<: *backend
+    command: celery -A app.tasks.celery_app beat -l info
+
+  web:
+    build: ./frontend
+    env_file: .env
+    environment:
+      API_INTERNAL_URL: http://app:8080
+    ports: ["3000:3000"]
+    depends_on: [app]
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bolao}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-bolao}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bolao}"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  flashscore-scraper:
+    build: ./scraper
+    environment:
+      PORT: "8000"
+    restart: unless-stopped
+
+  # Caixa de e-mail de teste (dev e modo simulação): http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025"]
+    profiles: ["dev"]
+
+volumes:
+  pgdata:
