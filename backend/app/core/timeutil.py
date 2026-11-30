@@ -12,8 +12,18 @@ def tz() -> ZoneInfo:
     return ZoneInfo(get_settings().timezone)
 
 
+_simulated: datetime | None = None
+
+
 def now() -> datetime:
-    return datetime.now(UTC)
+    """Relógio único do sistema. No modo simulação, devolve o horário simulado."""
+    return _simulated if _simulated is not None else datetime.now(UTC)
+
+
+def set_simulated_now(dt: datetime | None) -> None:
+    """Só para o modo simulação (rodada passada rodando 'ao vivo')."""
+    global _simulated
+    _simulated = dt
 
 
 def parse_iso(value: str | None) -> datetime | None:

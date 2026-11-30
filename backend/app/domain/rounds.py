@@ -36,13 +36,18 @@ def core_windows(kickoffs_by_round: dict[int, list[datetime]], outlier_days: flo
     """Para cada rodada, a janela [primeiro, último] dos jogos próximos da mediana
     (descarta os remarcados para longe)."""
     tol = timedelta(days=outlier_days)
+    clean = {r: [t for t in ts if t is not None] for r, ts in kickoffs_by_round.items()}
+    medians = {r: _median(ts) for r, ts in clean.items() if ts}
     out = {}
-    for rnd, ts in kickoffs_by_round.items():
-        ts = [t for t in ts if t is not None]
-        if not ts:
-            continue
-        med = _median(ts)
-        core = [t for t in ts if abs(t - med) <= tol] or ts
+    for rnd, med in medians.items():
+        others = [m for r, m in medians.items() if r != rnd]
+
+        def is_core(t, med=med, others=others):
+            # perto da própria mediana E mais perto dela do que da mediana de outra rodada
+            # (rodadas de meio de semana ficam a 3 dias uma da outra)
+            return abs(t - med) <= tol and all(abs(t - med) <= abs(t - o) for o in others)
+
+        core = [t for t in clean[rnd] if is_core(t)] or clean[rnd]
         out[rnd] = Window(min(core), max(core), med)
     return out
 
@@ -52,10 +57,9 @@ def effective_round(kickoff: datetime | None, original: int, windows: dict[int, 
     """Rodada onde o jogo conta. None = sem data (adiado sem remarcação)."""
     if kickoff is None:
         return None
-    own = windows.get(original)
-    if own is not None and abs(kickoff - own.median) <= timedelta(days=outlier_days):
-        return original
     if not windows:
         return original
-    # mais próxima; empate de distância -> a rodada posterior
+    # a tolerância (outlier_days) só serve para calcular as janelas centrais; a atribuição
+    # é sempre a rodada mais próxima (dentro da própria janela, distância 0 = original).
+    # Empate de distância -> a rodada posterior.
     return min(windows, key=lambda r: (windows[r].distance(kickoff), -r))

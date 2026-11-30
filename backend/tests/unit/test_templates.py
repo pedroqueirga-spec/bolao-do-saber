@@ -58,6 +58,11 @@ class TestArtilheiro:
         s = solve("artilheiro_rodada", f, {"single_goal_rule": "any_scorer"})
         assert s.is_correct({"player_id": 10}) and s.is_correct({"player_id": 11})
 
+    def test_many_tied_scorers_summarized(self):
+        f = facts(*[M(i, 1, 2, 1, 0, [G(100 + i)]) for i in range(8)])
+        s = solve("artilheiro_rodada", f, {"single_goal_rule": "any_scorer"})
+        assert s.display.startswith("Qualquer jogador que marcou: 8 jogadores") and s.is_correct({"player_id": 103})
+
     def test_single_goal_void_rule(self):
         f = facts(M(1, 1, 2, 1, 0, [G(10)]))
         assert solve("artilheiro_rodada", f, {"single_goal_rule": "void"}).status == "void"

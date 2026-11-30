@@ -73,7 +73,8 @@ class TestRegister:
         r = register(client, email="nao-e-email")
         assert r.status_code == 422 and r.json()["erros"][0]["mensagem"] == "E-mail inválido."
 
-    def test_signup_rate_limited(self, client):
+    def test_signup_rate_limited(self, client, monkeypatch):
+        monkeypatch.setattr("app.core.ratelimit.time.time", lambda: 1_800_000_010.0)
         codes = [register(client, email=f"u{i}@ex.com", name=f"Usuario {i}").status_code for i in range(5)]
         assert codes[:3] == [201, 201, 201] and codes[3] == 429
 
@@ -119,7 +120,8 @@ class TestLogin:
         assert r1.status_code == r2.status_code == 401
         assert r1.json()["detail"] == r2.json()["detail"] == "E-mail ou senha incorretos."
 
-    def test_login_rate_limit_per_ip(self, client):
+    def test_login_rate_limit_per_ip(self, client, monkeypatch):
+        monkeypatch.setattr("app.core.ratelimit.time.time", lambda: 1_800_000_010.0)  # sem virar o minuto
         codes = [client.post("/api/auth/login", json={"email": "x@ex.com", "password": "abc"}).status_code
                  for _ in range(7)]
         assert codes[:5] == [401] * 5 and codes[5] == 429

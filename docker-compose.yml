@@ -7,6 +7,7 @@ x-backend: &backend
     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-bolao}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:-bolao}
     REDIS_URL: redis://redis:6379/0
     FLASHSCORE_BASE_URL: http://flashscore-scraper:8000
+    SIMULATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-bolao}:${POSTGRES_PASSWORD}@db:5432/bolao_simulacao
   depends_on:
     db: { condition: service_healthy }
     redis: { condition: service_started }
@@ -50,7 +51,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-bolao}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
       POSTGRES_DB: ${POSTGRES_DB:-bolao}
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bolao}"]
       interval: 5s

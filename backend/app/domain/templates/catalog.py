@@ -58,8 +58,13 @@ class ArtilheiroRodada(Template):
         if top == 1 and q.params.get("single_goal_rule", "any_scorer") == "void":
             return Solution("void", reason="ninguém fez mais de 1 gol")
         ids = sorted(p for p, g in goals.items() if g == top)
-        names = ", ".join(facts.player_names.get(p, f"#{p}") for p in ids)
-        return Solution("ok", {"player_ids": ids}, f"{names} ({_plural(top, 'gol', 'gols')})",
+        if len(ids) > 6:
+            display = (f"Qualquer jogador que marcou: {len(ids)} jogadores empatados com "
+                       f"{_plural(top, 'gol', 'gols')}")
+        else:
+            names = ", ".join(facts.player_names.get(p, f"#{p}") for p in ids)
+            display = f"{names} ({_plural(top, 'gol', 'gols')})"
+        return Solution("ok", {"player_ids": ids}, display,
                         accept=lambda a, s=set(ids): a.get("player_id") in s)
 
 

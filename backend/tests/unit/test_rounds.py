@@ -42,3 +42,13 @@ def test_tie_goes_to_later_round():
 
 def test_no_date_means_pending():
     assert effective_round(None, 5, {}, 4) is None
+
+
+def test_nearest_round_even_when_rounds_are_close_together():
+    """Rodadas de meio de semana: 3 dias da mediana da original, mas 2h da janela da seguinte."""
+    d = lambda day, h=20: datetime(2026, 11, day, h, tzinfo=UTC)  # noqa: E731
+    w = {37: Window(d(26), d(29, 22), d(29)), 38: Window(datetime(2026, 12, 3, 0, 30, tzinfo=UTC),
+                                                          datetime(2026, 12, 3, 0, 30, tzinfo=UTC),
+                                                          datetime(2026, 12, 3, 0, 30, tzinfo=UTC))}
+    assert effective_round(datetime(2026, 12, 3, 2, 30, tzinfo=UTC), 37, w, 4) == 38
+    assert effective_round(d(28), 37, w, 4) == 37

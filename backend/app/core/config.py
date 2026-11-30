@@ -68,6 +68,10 @@ class Settings(BaseSettings):
     history_rounds_no_repeat: int = 3
     round_outlier_days: float = 4.0  # jogo a mais de N dias da mediana da rodada = remarcado
 
+    # --- modo simulação ---
+    simulation_database_url: str = "postgresql+psycopg://postgres@localhost:5432/bolao_simulacao"
+    simulation_inbox: str = "caixa-de-teste@exemplo.com.br"  # e-mails fictícios usam o "+": caixa+torcedor01@...
+
 
 @lru_cache
 def get_settings() -> Settings:
