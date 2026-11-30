@@ -155,6 +155,7 @@ class Round(TimestampMixin, Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     review_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     results_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    results_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     is_simulation: Mapped[bool] = mapped_column(Boolean, default=False)
 
     season: Mapped[Season] = relationship()
@@ -179,6 +180,7 @@ class Match(TimestampMixin, Base):
     events_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     events_hash: Mapped[str | None] = mapped_column(String(64))
     stable_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # dados conferidos 2h após o fim
+    manual_override: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # resultado corrigido pelo admin
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     home_team: Mapped[Team] = relationship(foreign_keys=[home_team_id], lazy="joined")

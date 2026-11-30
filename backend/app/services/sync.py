@@ -49,6 +49,11 @@ def apply_match_dto(db: Session, season: Season, dto: MatchDTO, rounds: dict[int
         match = Match(flashscore_id=dto.flashscore_id, season_id=season.id, original_round_id=rnd.id,
                       home_team_id=home.id, away_team_id=away.id)
         db.add(match)
+    if match.manual_override:  # resultado corrigido pelo admin: só a data pode mudar
+        match.kickoff_at = dto.kickoff_at or match.kickoff_at
+        match.last_synced_at = now()
+        db.flush()
+        return match
     status = MatchStatus(dto.status)
     if match.status in FINAL and status not in FINAL and status != MatchStatus.live:
         log.warning("jogo %s voltou de %s para %s no Flashscore", dto.flashscore_id, match.status, status)
@@ -147,6 +152,8 @@ def _player_id(db: Session, ref, team_id: int | None) -> int | None:
 
 def store_summary(db: Session, match: Match, summary: SummaryDTO) -> bool:
     """Grava os eventos da partida. Devolve True se algo mudou."""
+    if match.manual_override:
+        return False
     h = events_hash(summary)
     match.status = MatchStatus(summary.status)
     match.home_score, match.away_score = summary.home_score, summary.away_score

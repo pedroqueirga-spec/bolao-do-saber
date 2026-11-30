@@ -237,3 +237,108 @@ def remove_alias(alias_id: int, admin: User = Depends(admin_user), db: Session =
     players_svc.remove_alias(db, admin, alias_id)
     db.commit()
     return {"message": "Apelido removido."}
+
+
+# ------------------------------------------------------------------ pós-publicação (etapa 6)
+
+
+class VoidIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
+
+
+@router.post("/questions/{qid}/void")
+def void_question(qid: int, body: VoidIn, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    from app.services import corrections
+    q = corrections.void(db, admin, review.get_question(db, qid), body.reason)
+    db.commit()
+    return question_admin(q)
+
+
+class OverrideIn(BaseModel):
+    correct: dict
+    display: str = Field(default="", max_length=300)
+
+
+@router.post("/questions/{qid}/override")
+def override(qid: int, body: OverrideIn, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    from app.services import corrections
+    q = corrections.override_answer(db, admin, review.get_question(db, qid), body.correct, body.display)
+    db.commit()
+    return question_admin(q)
+
+
+class RedirectIn(BaseModel):
+    round_id: int
+
+
+@router.post("/questions/{qid}/redirect")
+def redirect(qid: int, body: RedirectIn, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    from app.services import postponed
+    q = review.get_question(db, qid)
+    postponed.redirect_credit(db, admin, q, review.get_round(db, body.round_id))
+    db.commit()
+    return question_admin(q)
+
+
+class ResultIn(BaseModel):
+    home_score: int = Field(ge=0, le=30)
+    away_score: int = Field(ge=0, le=30)
+
+
+@router.post("/matches/{match_id}/result")
+def correct_result(match_id: int, body: ResultIn, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    from app.services import corrections
+    m = db.get(Match, match_id)
+    if m is None:
+        raise NotFound("Jogo não encontrado.")
+    rounds = corrections.correct_match_result(db, admin, m, body.home_score, body.away_score)
+    db.commit()
+    return {"message": "Resultado corrigido e pontuação recalculada.", "rounds_recalculated": rounds}
+
+
+@router.get("/rounds/{round_id}/review")
+def review_summary(round_id: int, db: Session = Depends(get_db)):
+    from app.services import closing
+    rnd = review.get_round(db, round_id)
+    st = closing.closing_state(db, rnd)
+    return {"round": presenters.round_out(rnd), **closing.review_summary(db, rnd),
+            "waiting": [m.label for m in st["waiting"]], "excluded_now": [m.label for m in st["gone"]],
+            "can_send": rnd.status.value == "closed", "results_version": rnd.results_version}
+
+
+@router.post("/rounds/{round_id}/send-results")
+def send_results(round_id: int, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    from app.services import closing
+    rnd = review.get_round(db, round_id)
+    n = closing.send_results(db, admin, rnd)
+    _commit_and_kick(db)
+    return {"message": f"Resultados da Rodada {rnd.number} enfileirados para {n} participante(s)."}
+
+
+@router.post("/rounds/{round_id}/resend-results")
+def resend_results(round_id: int, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """Após uma correção: nova versão dos resultados, de novo com conferência."""
+    from app.core.errors import AppError
+    from app.db.models import RoundStatus
+    from app.services import closing
+    rnd = review.get_round(db, round_id)
+    if rnd.status != RoundStatus.results_sent:
+        raise AppError("Os resultados desta rodada ainda não foram enviados.")
+    rnd.status = RoundStatus.closed
+    rnd.results_version += 1
+    audit(db, actor=admin, action="round.results_reopened", entity="round", entity_id=rnd.id,
+          after={"version": rnd.results_version})
+    closing.send_review_summary(db, rnd, note="Resultados reabertos após correção.")
+    _commit_and_kick(db)
+    return {"message": "Conferência reaberta. Revise e confirme o novo envio."}
+
+
+@router.post("/rounds/{round_id}/close")
+def close_now(round_id: int, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """Força a verificação de fechamento (normalmente feita pelo job a cada 5 min)."""
+    from app.services import closing
+    rnd = review.get_round(db, round_id)
+    closing.close_round(db, rnd)
+    audit(db, actor=admin, action="round.closed_manually", entity="round", entity_id=rnd.id)
+    _commit_and_kick(db)
+    return {"message": f"Rodada {rnd.number} corrigida. Confira o gabarito e confirme o envio."}
