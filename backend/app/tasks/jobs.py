@@ -66,6 +66,9 @@ def flush_emails() -> dict:
 
 def kick_email_queue() -> None:
     """Dispara o envio imediatamente (best-effort; o beat garante o envio de todo jeito)."""
+    from app.core.config import get_settings
+    if get_settings().app_env == "test":
+        return
     try:
         flush_emails.delay()
     except Exception as exc:  # noqa: BLE001 - broker fora do ar não pode quebrar a requisição

@@ -13,7 +13,7 @@ from app.core.security import (
     hash_password, hash_token, needs_rehash, new_token, password_problem, verify_password,
 )
 from app.core.timeutil import now
-from app.db.models import Answer, AuthToken, RoundScore, SeasonScore, TokenKind, User
+from app.db.models import Answer, AuthToken, Role, RoundScore, SeasonScore, TokenKind, User
 from app.services.audit import audit
 from app.services.emails import queue_email
 
@@ -206,7 +206,7 @@ def create_admin(db: Session, *, email: str, display_name: str, password: str) -
         db.add(user)
     if user.id is not None:
         user.session_version += 1  # senha trocada: derruba sessões antigas
-    user.role = "admin"
+    user.role = Role.admin
     user.password_hash = hash_password(password)
     user.email_verified_at = user.email_verified_at or now()
     db.flush()
