@@ -3,6 +3,7 @@
     python -m app.cli.manage seed            # clubes + temporada + modelos de pergunta
     python -m app.cli.manage import-teams    # confere clubes contra a classificação
     python -m app.cli.manage import-squads   # importa/atualiza os elencos dos 20 clubes
+    python -m app.cli.manage sync --backfill  # calendário + eventos de todos os jogos encerrados
     python -m app.cli.manage create-admin --email voce@exemplo.com --name Admin
 """
 from __future__ import annotations
@@ -49,6 +50,26 @@ def cmd_import_squads(args) -> None:
             print(f"{team}: {created} novo(s), {deactivated} desativado(s)")
 
 
+def cmd_sync(args) -> None:
+    from app.services.sync import matches_needing_events, sync_calendar, sync_match_events
+    with session_scope() as db:
+        fs = FlashscoreClient(db)
+        print("Calendário:", sync_calendar(db, fs, force=True))
+        db.commit()
+        if args.backfill:
+            pending = matches_needing_events(db)
+            print(f"Baixando eventos de {len(pending)} jogo(s)...")
+            for i, m in enumerate(pending, 1):
+                try:
+                    sync_match_events(db, fs, m)
+                    db.commit()
+                except Exception as exc:  # noqa: BLE001
+                    db.rollback()
+                    print(f"  falhou {m.flashscore_id}: {exc}")
+                if i % 25 == 0:
+                    print(f"  {i}/{len(pending)}")
+
+
 def cmd_create_admin(args) -> None:
     from app.services.users import create_admin
     password = args.password or getpass.getpass("Senha do admin: ")
@@ -66,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     sq = sub.add_parser("import-squads")
     sq.add_argument("--force", action="store_true", help="ignora o cache")
     sq.set_defaults(func=cmd_import_squads)
+    sy = sub.add_parser("sync", help="sincroniza calendário (e, com --backfill, eventos de todos os jogos)")
+    sy.add_argument("--backfill", action="store_true")
+    sy.set_defaults(func=cmd_sync)
     ca = sub.add_parser("create-admin")
     ca.add_argument("--email", required=True)
     ca.add_argument("--name", default="Admin")

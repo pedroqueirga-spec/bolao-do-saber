@@ -18,7 +18,7 @@ def sync_calendar(force: bool = False) -> dict:
     with session_scope() as db:
         fs = FlashscoreClient(db)
         result = _sync(db, fs, force=force)
-        for m in matches_needing_events(db)[:30]:
+        for m in matches_needing_events(db)[:100]:
             sync_match_events(db, fs, m)
         log.info("calendário sincronizado: %s", result)
         return result
