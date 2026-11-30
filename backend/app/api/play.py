@@ -1,6 +1,7 @@
 """Telas do participante: rodada, respostas e histórico."""
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import current_user, optional_user, verified_user
 from app.db.models import Answer, Question, QuestionStatus, Round, RoundScore, RoundStatus, Season, User
+from app.core.timeutil import now
 from app.db.session import get_db
 from app.services import answers, presenters
 
@@ -42,12 +44,21 @@ def current_round(db: Session) -> Round | None:
     if season is None:
         return None
     base = select(Round).where(Round.season_id == season.id, Round.is_simulation.is_(False))
-    # 1) rodada aberta ou em andamento; 2) a última corrigida; 3) a próxima
-    return (db.scalar(base.where(Round.status.in_([RoundStatus.published, RoundStatus.locked,
-                                                   RoundStatus.closing])).order_by(Round.number))
-            or db.scalar(base.where(Round.status.in_([RoundStatus.closed, RoundStatus.results_sent]))
-                         .order_by(Round.number.desc()))
-            or db.scalar(base.order_by(Round.number)))
+    # 1) rodada aberta ou em andamento; 2) a próxima ainda não publicada, se a última
+    # corrigida já ficou para trás; 3) a última corrigida; 4) a última do calendário
+    active = db.scalar(base.where(Round.status.in_([RoundStatus.published, RoundStatus.locked,
+                                                    RoundStatus.closing])).order_by(Round.number))
+    if active:
+        return active
+    last_done = db.scalar(base.where(Round.status.in_([RoundStatus.closed, RoundStatus.results_sent]))
+                          .order_by(Round.number.desc()))
+    upcoming = db.scalar(base.where(Round.first_kickoff > now(),
+                                    Round.status.in_([RoundStatus.scheduled, RoundStatus.in_review]))
+                         .order_by(Round.first_kickoff))
+    if last_done and (upcoming is None or (last_done.results_sent_at or last_done.closed_at or now())
+                      > now() - timedelta(days=2)):
+        return last_done  # resultados recentes ficam em destaque por 2 dias
+    return upcoming or last_done or db.scalar(base.order_by(Round.number.desc()))
 
 
 @router.get("/rounds/current")

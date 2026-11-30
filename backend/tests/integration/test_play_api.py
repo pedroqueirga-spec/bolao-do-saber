@@ -84,3 +84,11 @@ def test_unverified_user_blocked_by_api(client, db):
 def test_rules_endpoint(client, season_db):
     r = client.get("/api/rules").json()
     assert r["questions_per_round"] == 10 and any(p["points"] == 25 for p in r["points"])
+
+
+def test_current_round_is_next_upcoming_when_nothing_published(client, db):
+    w = World(db, rounds=3, per_round=3)
+    w.snapshot(2)
+    with freeze_time(w.m(1, 2).kickoff_at + timedelta(days=1)):  # R1 já passou, R2 em preparação
+        r = client.get("/api/rounds/current").json()
+    assert r["round"]["number"] == 2 and r["round"]["status_label"] == "Em preparação"

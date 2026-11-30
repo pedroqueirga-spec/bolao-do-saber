@@ -15,7 +15,8 @@ x-backend: &backend
 services:
   app:
     <<: *backend
-    ports: ["8080:8080"]
+    # sem porta publicada: o acesso público passa pelo `web` (que repassa /api)
+    expose: ["8080"]
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_started }
@@ -30,7 +31,12 @@ services:
     command: celery -A app.tasks.celery_app beat -l info
 
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://app:8080
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_APP_NAME: ${APP_NAME:-Bolão do Saber — Quiz do Brasileirão}
     env_file: .env
     environment:
       API_INTERNAL_URL: http://app:8080
