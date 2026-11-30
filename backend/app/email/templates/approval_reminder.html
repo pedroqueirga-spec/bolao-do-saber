@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<p>A <strong>Rodada {{ round_number }}</strong> ainda não foi publicada e o primeiro jogo começa em <strong>{{ first_kickoff }}</strong>.</p>
+<p>Perguntas aprovadas: <strong>{{ approved }}/{{ needed }}</strong>.</p>
+<p>O sistema nunca publica sozinho.</p>
+{% with url=link, label="Abrir painel" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

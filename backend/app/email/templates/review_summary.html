@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<p>A <strong>Rodada {{ round_number }}</strong> foi corrigida. Confira o gabarito antes do envio:</p>
+<table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px;">
+<tr style="background:#eef3ee;"><th align="left">#</th><th align="left">Pergunta</th><th align="left">Resposta certa</th><th align="right">Acertos</th></tr>
+{% for q in questions %}<tr style="border-top:1px solid #e3e8e2;"><td>{{ q.position }}</td><td>{{ q.statement }}</td><td>{{ q.correct }}</td><td align="right">{{ q.hits }}/{{ q.answers }}</td></tr>{% endfor %}
+</table>
+{% if deferred %}<p><strong>Pendentes (jogo adiado):</strong></p><ul>{% for d in deferred %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+<p>Participantes: {{ participants }}. Maior pontuação da rodada: {{ best_points }}.</p>
+{% if auto_send_hours %}<p>Se não houver ação, o envio será feito automaticamente em {{ auto_send_hours }} hora(s).</p>{% endif %}
+{% with url=link, label="Confirmar e enviar" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

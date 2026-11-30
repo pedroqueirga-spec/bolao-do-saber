@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<p>Olá, {{ display_name }}!</p>
+<p>As 10 perguntas da <strong>Rodada {{ round_number }}</strong> já estão no ar.</p>
+<p>As perguntas sobre a rodada inteira travam em <strong>{{ first_kickoff }}</strong> (horário de Brasília). Perguntas sobre um jogo específico travam no início daquele jogo.</p>
+{% with url=link, label="Responder agora" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<p>Olá, {{ display_name }}!</p>
+<p style="font-size:20px;">Você fez <strong>{{ round_points }} ponto(s)</strong> na Rodada {{ round_number }}.</p>
+<p>Acumulado no campeonato: <strong>{{ season_points }}</strong> ponto(s) — <strong>{{ season_rank }}º lugar</strong>
+{% if rank_delta is not none %}{% if rank_delta > 0 %}(subiu {{ rank_delta }} posição(ões) ▲){% elif rank_delta < 0 %}(caiu {{ -rank_delta }} posição(ões) ▼){% else %}(manteve a posição){% endif %}{% endif %}.</p>
+<h3 style="margin-top:24px;">Gabarito</h3>
+<table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px;">
+<tr style="background:#eef3ee;"><th align="left">Pergunta</th><th align="left">Sua resposta</th><th align="left">Resposta certa</th><th align="right">Pontos</th></tr>
+{% for r in rows %}<tr style="border-top:1px solid #e3e8e2;"><td>{{ r.statement }}</td><td>{{ r.mine }}</td><td>{{ r.correct }}</td><td align="right">{% if r.correct_flag %}✔ {{ r.points }}{% elif r.void %}anulada{% else %}✘ 0{% endif %}</td></tr>{% endfor %}
+</table>
+{% if pending %}<h3 style="margin-top:24px;">Perguntas pendentes de rodadas anteriores</h3>
+<table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px;">
+{% for r in pending %}<tr style="border-top:1px solid #e3e8e2;"><td>Rodada {{ r.origin_round }}: {{ r.statement }}</td><td>{{ r.mine }}</td><td>{{ r.correct }}</td><td align="right">{% if r.correct_flag %}✔ {{ r.points }}{% else %}✘ 0{% endif %}</td></tr>{% endfor %}
+</table>{% endif %}
+{% if deferred %}<p style="font-size:13px;color:#5b6b5e;">Aguardando jogo adiado: {{ deferred|join("; ") }}. Os pontos entram na rodada mais próxima da data em que o jogo for disputado.</p>{% endif %}
+<h3 style="margin-top:24px;">Top 10 geral</h3>
+<ol>{% for t in top10 %}<li>{{ t.display_name }} — {{ t.points }} pts</li>{% endfor %}</ol>
+{% with url=link, label="Ver ranking completo" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

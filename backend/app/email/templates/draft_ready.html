@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<p>O rascunho da <strong>Rodada {{ round_number }}</strong> está pronto para revisão.</p>
+<p>Primeiro jogo: <strong>{{ first_kickoff }}</strong> (horário de Brasília).</p>
+<ol>{% for q in questions %}<li>{{ q }}</li>{% endfor %}</ol>
+<p>Nenhuma pergunta vai ao público sem a sua aprovação.</p>
+{% with url=link, label="Revisar rascunho" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

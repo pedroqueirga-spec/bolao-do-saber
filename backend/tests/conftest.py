@@ -4,7 +4,7 @@ os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://postgres@localhost:5
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("EMAIL_PROVIDER", "memory")
 os.environ.setdefault("TURNSTILE_SECRET_KEY", "")
-os.environ.setdefault("SECRET_KEY", "test-secret-key-0123456789")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-0123456789-abcdefghijklmnop")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/15")
 
 import pytest  # noqa: E402
@@ -57,3 +57,40 @@ def fs(db, replay):
     return FlashscoreClient(db=db, settings=get_settings(), http=http, sleep=lambda s: None)
 
 
+
+
+@pytest.fixture(autouse=True)
+def _clean_side_effects():
+    from app.core import ratelimit
+    from app.email.providers import MemoryProvider
+    try:
+        ratelimit.reset()
+    except Exception:
+        pass
+    MemoryProvider.outbox.clear()
+    yield
+
+
+@pytest.fixture
+def client(db):
+    from fastapi.testclient import TestClient
+
+    from app.db.session import get_db
+    from app.main import app
+
+    app.dependency_overrides[get_db] = lambda: db
+    with TestClient(app, base_url="http://localhost:8080") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def outbox(db):
+    """Processa a fila de e-mails e devolve as mensagens 'enviadas'."""
+    from app.email.providers import MemoryProvider
+    from app.services.emails import flush_queue
+
+    def _flush():
+        flush_queue(db, sleep=lambda s: None)
+        return MemoryProvider.outbox
+    return _flush

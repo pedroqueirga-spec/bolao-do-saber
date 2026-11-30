@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<p>O jogo <strong>{{ match_label }}</strong> (Rodada {{ round_number }}) não foi disputado dentro da rodada.</p>
+<p>Perguntas afetadas:</p><ul>{% for q in questions %}<li>{{ q }}</li>{% endfor %}</ul>
+<p>{{ decision }}</p>
+<p>Você pode anular ou redirecionar essas perguntas no painel.</p>
+{% with url=link, label="Abrir painel" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

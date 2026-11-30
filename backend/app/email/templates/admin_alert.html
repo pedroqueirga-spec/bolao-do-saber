@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}
+<p><strong>{{ title }}</strong></p>
+<p>{{ message }}</p>
+{% if link %}{% with url=link, label="Abrir painel" %}{% include "_button.html" %}{% endwith %}{% endif %}
+{% endblock %}

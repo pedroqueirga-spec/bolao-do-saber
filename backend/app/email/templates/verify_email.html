@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<p>Olá, {{ display_name }}!</p>
+<p>Confirme seu e-mail para começar a jogar. O link vale por {{ ttl_hours }} horas.</p>
+{% with url=link, label="Confirmar e-mail" %}{% include "_button.html" %}{% endwith %}
+<p style="font-size:13px;color:#5b6b5e;">Se você não criou esta conta, ignore este e-mail.</p>
+{% endblock %}

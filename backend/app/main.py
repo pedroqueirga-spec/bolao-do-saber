@@ -28,11 +28,8 @@ def create_app() -> FastAPI:
     def health():
         return {"status": "ok"}
 
-    try:
-        from app.api import register_routes
-        register_routes(app)
-    except ImportError:  # rotas entram nas próximas etapas
-        pass
+    from app.api import register_routes
+    register_routes(app)
     return app
 
 

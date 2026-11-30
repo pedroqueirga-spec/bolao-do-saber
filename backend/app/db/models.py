@@ -369,6 +369,8 @@ class EmailLog(Base):
     template: Mapped[str] = mapped_column(String(60))
     subject: Mapped[str] = mapped_column(String(200))
     dedupe_key: Mapped[str | None] = mapped_column(String(120), unique=True)
+    context: Mapped[dict] = mapped_column(JSONB, default=dict)  # dados para renderizar no envio
+    essential: Mapped[bool] = mapped_column(Boolean, default=True)  # não essenciais respeitam descadastro
     status: Mapped[str] = mapped_column(String(20), default="queued")  # queued | sent | failed | skipped
     provider_id: Mapped[str | None] = mapped_column(String(120))
     error: Mapped[str | None] = mapped_column(Text)

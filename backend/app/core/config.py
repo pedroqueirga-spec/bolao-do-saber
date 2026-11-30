@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:3000"
     api_base_url: str = "http://localhost:8080"
     timezone: str = "America/Sao_Paulo"
-    secret_key: str = Field(default="dev-insecure-change-me", min_length=16)
+    secret_key: str = Field(default="dev-insecure-change-me-0123456789abcdef", min_length=32)
     admin_email: str = "admin@example.com"
 
     # --- infraestrutura ---

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:0;background:#f3f5f2;font-family:Arial,Helvetica,sans-serif;color:#1d2a1f;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f2;padding:24px 0;">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden;">
+<tr><td style="background:#0b6b3a;color:#ffffff;padding:20px 24px;font-size:20px;font-weight:bold;">{{ app_name }}</td></tr>
+<tr><td style="padding:24px;font-size:16px;line-height:1.5;">
+{% block content %}{% endblock %}
+</td></tr>
+<tr><td style="padding:16px 24px;font-size:12px;color:#5b6b5e;border-top:1px solid #e3e8e2;">
+Você recebeu este e-mail porque tem uma conta no {{ app_name }}.
+{% if unsubscribe_url is defined and unsubscribe_url %}<br>Não quer mais receber avisos de rodada e resultados? <a href="{{ unsubscribe_url }}" style="color:#0b6b3a;">Descadastrar</a>.{% endif %}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
