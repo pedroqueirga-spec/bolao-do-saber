@@ -41,7 +41,8 @@ services:
     env_file: .env
     environment:
       API_INTERNAL_URL: http://app:8080
-    ports: ["3000:3000"]
+    # só acessível na própria máquina; o acesso público passa pelo `caddy` (HTTPS)
+    ports: ["127.0.0.1:3000:3000"]
     depends_on: [app]
     restart: unless-stopped
 
@@ -73,8 +74,22 @@ services:
   # Caixa de e-mail de teste (dev e modo simulação): http://localhost:8025
   mailpit:
     image: axllent/mailpit:v1.21
-    ports: ["8025:8025"]
+    ports: ["127.0.0.1:8025:8025"]
     profiles: ["dev"]
+
+  # HTTPS automático (Let's Encrypt) para o servidor público: `--profile publico`
+  caddy:
+    image: caddy:2.8-alpine
+    profiles: ["publico"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?defina SITE_ADDRESS no .env}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web]
+    restart: unless-stopped
 
 volumes:
   pgdata:
+  caddy_data:
