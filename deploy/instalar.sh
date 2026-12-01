@@ -4,10 +4,13 @@
 # Uso (como root, no servidor):
 #   curl -fsSL https://raw.githubusercontent.com/USUARIO/REPOSITORIO/main/deploy/instalar.sh | bash -s USUARIO/REPOSITORIO
 #
+# Sem GitHub (código enviado num .zip e descompactado em /opt/bolao):
+#   bash /opt/bolao/deploy/instalar.sh local
+#
 # Pode ser rodado de novo sem problema: atualiza o código e mantém o .env e os dados.
 set -euo pipefail
 
-REPO="${1:?Informe o repositório do GitHub, ex.: fulano/bolao-do-saber}"
+REPO="${1:?Informe o repositório do GitHub (ex.: fulano/bolao-do-saber) ou 'local'}"
 DIR=/opt/bolao
 say() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 ask() { local v; read -r -p "$1" v </dev/tty; printf '%s' "$v"; }
@@ -18,7 +21,7 @@ ask_secret() { local v; read -r -s -p "$1" v </dev/tty; echo >&2; printf '%s' "$
 say "1/7 Instalando programas básicos"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq git curl openssl ca-certificates >/dev/null
+apt-get install -y -qq git curl openssl ca-certificates unzip >/dev/null
 
 if ! command -v docker >/dev/null 2>&1; then
   say "2/7 Instalando o Docker"
@@ -33,8 +36,11 @@ if [ "$(free -m | awk '/Mem:/ {print $2}')" -lt 3500 ] && ! swapon --show | grep
   echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 
-say "3/7 Baixando o código de github.com/$REPO"
-if [ -d "$DIR/.git" ]; then
+if [ "$REPO" = "local" ]; then
+  say "3/7 Usando o código já copiado em $DIR"
+  [ -f "$DIR/docker-compose.yml" ] || { echo "Não achei $DIR/docker-compose.yml. Descompacte o .zip em $DIR."; exit 1; }
+elif [ -d "$DIR/.git" ]; then
+  say "3/7 Atualizando o código de github.com/$REPO"
   git -C "$DIR" pull --ff-only
 else
   git clone "https://github.com/$REPO.git" "$DIR"
